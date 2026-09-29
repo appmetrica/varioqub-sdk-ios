@@ -3,6 +3,7 @@ import Foundation
 
 #if VQ_MODULES
 import Varioqub
+import VarioqubNetwork
 #endif
 
 
@@ -42,6 +43,9 @@ public final class VQConfig: NSObject {
     @objc
     public var outputQueue: DispatchQueue = .main
 
+    @objc
+    public var urlAuthChallengeHandler: VarioqubURLAuthChallengeHandler?
+
     private override init() {
         super.init()
     }
@@ -64,6 +68,10 @@ extension VQConfig {
         cfg.initialClientFeatures = .init(dictionary: initialClientFeatures?.features ?? [:])
         cfg.varioqubQueue = varioqubQueue
         cfg.outputQueue = outputQueue
+
+        if let urlAuthChallengeHandler {
+            cfg = cfg.withURLAuthChallengeHandler(handler: urlAuthChallengeHandler)
+        }
 
         return cfg
     }

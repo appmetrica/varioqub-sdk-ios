@@ -2,7 +2,6 @@ import Foundation
 
 #if VQ_MODULES
 import VarioqubNetwork
-import VarioqubUtils
 #endif
 
 /// The struct that represents identifiers for Varioqub.
@@ -103,6 +102,19 @@ public protocol VarioqubReporter: AnyObject, VarioqubNameProvider {
     func sendActivateEvent(_ eventData: VarioqubEventData)
 }
 
+/// The closure that reports the result of handling an authentication challenge.
+///
+/// - parameter disposition: How the challenge should be handled.
+/// - parameter credential: The credential to use, if the disposition is
+/// `URLSession.AuthChallengeDisposition/useCredential`.
+public typealias VarioqubURLAuthChallengeCompletion = (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
+
+/// The closure that handles an authentication challenge of the Varioqub `URLSession`.
+///
+/// - parameter challenge: The challenge to handle.
+/// - parameter completion: Called with the chosen disposition. It can be called asynchronously.
+public typealias VarioqubURLAuthChallengeHandler = (URLAuthenticationChallenge, VarioqubURLAuthChallengeCompletion) -> Void
+
 /// Configuration for Varioqub.
 ///
 /// This structure contains the configuration for Varioqub. Leave properties as nil to use Varioqub defaults.
@@ -114,11 +126,6 @@ public struct VarioqubConfig {
     ///
     /// See details: ``VarioqubSettingsFactory``.
     public var settingsFactory: VarioqubSettingsFactory?
-
-    /// A custom network creator.
-    ///
-    /// Use this option to implement if you want to use custom network stack.
-    public var network: NetworkRequestCreator?
 
     /// Sets an interval for fetch requests. Default is 43200.
     public var fetchThrottle: TimeInterval?
@@ -134,6 +141,83 @@ public struct VarioqubConfig {
 
     /// Returns the default configuration for Varioqub.
     public static var `default`: VarioqubConfig = VarioqubConfig()
+    
+    /// The network stack used by Varioqub.
+    public enum NetworkOption {
+        /// The standard `URLSession`-based client with `URLSessionConfiguration.varioqubDefault`
+        /// and no session delegate.
+        case `default`
+
+        /// A completely custom network stack.
+        case custom(NetworkRequestCreator)
+
+        /// The standard `URLSession`-based client with a custom configuration and session delegate.
+        ///
+        /// - parameter config: The configuration of the underlying `URLSession`. Pass nil to use
+        /// `URLSessionConfiguration.varioqubDefault`. A custom configuration is used as is, Varioqub
+        /// doesn't apply its default timeouts on top of it.
+        /// - parameter delegate: The delegate of the underlying `URLSession`. Use it to handle
+        /// authentication challenges, redirects and other session events. Varioqub itself doesn't
+        /// implement any delegate method.
+        ///
+        /// The config retains the delegate. Once a Varioqub instance is initialized with this config,
+        /// the created `URLSession` retains it too, as with any `URLSession` delegate.
+        case customURLSession(config: URLSessionConfiguration?, delegate: URLSessionDelegate?)
+    }
+
+    /// The network stack used by Varioqub. Default is ``VarioqubConfig/NetworkOption/default``.
+    ///
+    /// Setting it to ``VarioqubConfig/NetworkOption/default`` or
+    /// ``VarioqubConfig/NetworkOption/custom(_:)`` discards a handler set by
+    /// ``VarioqubConfig/withURLAuthChallengeHandler(config:handler:)``.
+    public var networkOption: NetworkOption = .default
+}
+
+public extension VarioqubConfig {
+
+    /// Returns a copy of the config that uses the standard `URLSession`-based client
+    /// with the given configuration and session delegate.
+    ///
+    /// See ``VarioqubConfig/NetworkOption/customURLSession(config:delegate:)`` for the details,
+    /// including the ownership of the delegate.
+    ///
+    /// - parameter config: The configuration of the underlying `URLSession`, or nil for
+    /// `URLSessionConfiguration.varioqubDefault`.
+    /// - parameter delegate: The delegate of the underlying `URLSession`. It is retained by the
+    /// returned config.
+    func withURLNetworkSession(config: URLSessionConfiguration? = nil, delegate: URLSessionDelegate? = nil) -> Self {
+        var new = self
+        new.networkOption = .customURLSession(config: config, delegate: delegate)
+        return new
+    }
+
+    /// Returns a copy of the config that handles authentication challenges of the standard
+    /// `URLSession`-based client with the given closure.
+    ///
+    /// The handler receives session-level challenges, i.e. `URLSession` connection-level ones such as
+    /// server trust, client certificate and NTLM. Reply with
+    /// `URLSession.AuthChallengeDisposition/performDefaultHandling` for protection spaces you don't
+    /// handle. Task-level challenges, such as HTTP Basic and Digest, always use the default handling.
+    ///
+    /// This is a shortcut for ``VarioqubConfig/NetworkOption/customURLSession(config:delegate:)``,
+    /// so it doesn't combine with ``VarioqubConfig/withURLNetworkSession(config:delegate:)`` and
+    /// other ways to set ``VarioqubConfig/networkOption`` — the last one applied wins.
+    ///
+    /// - parameter config: The configuration of the underlying `URLSession`, or nil for
+    /// `URLSessionConfiguration.varioqubDefault`.
+    /// - parameter handler: The closure that handles authentication challenges.
+    func withURLAuthChallengeHandler(
+        config: URLSessionConfiguration? = nil,
+        handler: @escaping VarioqubURLAuthChallengeHandler
+    ) -> Self {
+        var new = self
+        new.networkOption = .customURLSession(
+            config: config,
+            delegate: URLAuthChallengeSessionDelegate(handler: handler)
+        )
+        return new
+    }
+
 }
 
 /// The protocol that provides config-related methods.

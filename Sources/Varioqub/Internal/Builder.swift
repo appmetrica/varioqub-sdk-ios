@@ -118,11 +118,22 @@ final class Builder {
         )
     }
     
-    private func createNetworkClient() -> NetworkRequestCreator {
-        return config.network ?? USNetworkRequestCreator(
+    func createNetworkClient() -> NetworkRequestCreator {
+        switch config.networkOption {
+        case .default:
+            return USNetworkRequestCreator(
                 config: .varioqubDefault,
                 queue: varioqubQueue
-        )
+            )
+        case .custom(let networkRequestCreator):
+            return networkRequestCreator
+        case .customURLSession(let urlSessionConfiguration, let delegate):
+            return USNetworkRequestCreator(
+                config: urlSessionConfiguration ?? .varioqubDefault,
+                queue: varioqubQueue,
+                delegate: delegate
+            )
+        }
     }
     
     private func createLoadables() -> [VariqubLoadable] {

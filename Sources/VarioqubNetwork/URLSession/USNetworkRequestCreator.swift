@@ -10,12 +10,28 @@ public final class USNetworkRequestCreator {
 
     private(set) var storage: USNetworkTaskStorage
     private(set) var impl: USNetworkImplementation
-
-    public init(config: URLSessionConfiguration, queue: DispatchQueue) {
+    
+    /// Creates a network client based on `URLSession`.
+    ///
+    /// - parameter config: The configuration of the underlying `URLSession`.
+    /// - parameter queue: The queue used to process network callbacks.
+    /// - parameter delegate: The delegate of the underlying `URLSession`. It is retained by the session,
+    /// as with any `URLSession` delegate. Use it to handle authentication challenges, redirects and other
+    /// session events. Varioqub itself does not implement any delegate method.
+    public init(
+        config: URLSessionConfiguration,
+        queue: DispatchQueue,
+        delegate: URLSessionDelegate? = nil
+    ) {
         let storage = USNetworkTaskStorage()
         let operationQueue = OperationQueue()
         operationQueue.underlyingQueue = queue
-        let impl = USNetworkImplementation(config: config, storage: storage, operationQueue: operationQueue)
+        let impl = USNetworkImplementation(
+            config: config,
+            storage: storage,
+            operationQueue: operationQueue,
+            delegate: delegate
+        )
 
         self.storage = storage
         self.impl = impl

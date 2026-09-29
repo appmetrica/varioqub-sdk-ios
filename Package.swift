@@ -146,6 +146,7 @@ let objc = Module(
     name: Module.objc,
     dependencies: [
         Module.varioqub,
+        Module.network,
     ],
     hasTests: false,
 )

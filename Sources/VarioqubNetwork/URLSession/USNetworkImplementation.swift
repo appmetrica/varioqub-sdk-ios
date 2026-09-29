@@ -5,15 +5,22 @@ protocol USDataTaskCreator: AnyObject {
     func createDataTask(request: URLRequest, for task: USNetworkTaskRequest) -> URLSessionDataTask
 }
 
-final class USNetworkImplementation: NSObject {
+final class USNetworkImplementation {
 
-    private(set) var session: URLSession!
+    let session: URLSession
     private let storage: USNetworkTaskStorage
+    
+    private var delegate: URLSessionDelegate?
 
-    init(config: URLSessionConfiguration, storage: USNetworkTaskStorage, operationQueue: OperationQueue) {
+    init(
+        config: URLSessionConfiguration,
+        storage: USNetworkTaskStorage,
+        operationQueue: OperationQueue,
+        delegate: URLSessionDelegate?
+    ) {
         self.storage = storage
-        super.init()
-        self.session = URLSession(configuration: config, delegate: self, delegateQueue: operationQueue)
+        self.session = URLSession(configuration: config, delegate: delegate, delegateQueue: operationQueue)
+        self.delegate = delegate
     }
 
 }
@@ -28,13 +35,5 @@ extension USNetworkImplementation: USDataTaskCreator {
             task?.handleAnswer(data: data, response: response, error: error)
         }
     }
-
-}
-
-extension USNetworkImplementation: URLSessionDelegate {
-
-}
-
-extension USNetworkImplementation: URLSessionDataDelegate {
 
 }

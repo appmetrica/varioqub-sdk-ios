@@ -3,6 +3,7 @@ import Foundation
 
 #if VQ_MODULES
 import Varioqub
+import VarioqubNetwork
 #endif
 
 
@@ -44,4 +45,3 @@ public protocol VQReporter: VQNameProvider {
     @objc
     optional func sendActivateEvent(_ eventData: VQActivateEventData)
 }
-
