@@ -3,5 +3,5 @@
 import VarioqubUtils
 #endif
 
-public let varioqubVersion: Version = "1.3.0"
+public let varioqubVersion: Version = "2.0.0"
 
